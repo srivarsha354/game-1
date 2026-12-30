@@ -1,0 +1,132 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d131a;
+  color: #e6dfd3;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-container {
+  position: relative;
+  width: 960px;
+  height: 600px;
+  max-width: 100vw;
+  max-height: 100vh;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+  border: 2px solid #2d3a45;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #111922;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 15, 21, 0.84);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.panel {
+  background: linear-gradient(160deg, #1b2530 0%, #121922 100%);
+  border: 1px solid #4e6173;
+  border-radius: 10px;
+  padding: 28px 34px;
+  max-width: 480px;
+  text-align: center;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+}
+
+.panel h1 {
+  font-size: 2rem;
+  letter-spacing: 0.14em;
+  color: #f0c975;
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: 0.95rem;
+  color: #9cb0c2;
+  margin-bottom: 18px;
+}
+
+.instructions {
+  text-align: left;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #cbd6e0;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 14px 16px;
+  border-radius: 6px;
+  border-left: 3px solid #d4a44a;
+  margin-bottom: 20px;
+}
+
+.instructions p + p {
+  margin-top: 8px;
+}
+
+.instructions code {
+  background: #273442;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #f0c975;
+}
+
+.final-stats {
+  margin-bottom: 18px;
+  font-size: 1rem;
+  color: #e6dfd3;
+  line-height: 1.6;
+}
+
+.final-stats.hidden {
+  display: none;
+}
+
+#startBtn {
+  background: linear-gradient(180deg, #e0b354 0%, #b8892d 100%);
+  color: #11161c;
+  border: none;
+  border-radius: 6px;
+  padding: 11px 32px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+#startBtn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+#startBtn:active {
+  transform: translateY(1px);
+}
