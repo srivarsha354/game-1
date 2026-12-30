@@ -37,6 +37,7 @@
 
   // Input state
   const keysDown = new Set();
+  const activeCranks = new Set();
   let pointerDownIndex = -1;
 
   // Kinetic Sculptures (3 towers at different lever heights)
@@ -171,25 +172,45 @@
     overlay.classList.remove("hidden");
   }
 
+  // Unified input actions (keyboard & pointer map to the exact same functions)
+  function beginCrank(index) {
+    if (state !== "playing") return;
+    if (index < 0 || index >= sculptures.length) return;
+    activeCranks.add(index);
+  }
+
+  function endCrank(index) {
+    if (!activeCranks.has(index)) return;
+    activeCranks.delete(index);
+    if (state === "playing" && sculptures[index]) {
+      attemptCapture(sculptures[index]);
+    }
+  }
+
+  function clearAllInputs() {
+    activeCranks.clear();
+    keysDown.clear();
+    pointerDownIndex = -1;
+  }
+
   // Input listeners
   startBtn.addEventListener("click", startGame);
   retryBtn.addEventListener("click", startGame);
 
   window.addEventListener("keydown", (e) => {
-    if (state !== "playing") return;
+    if (state !== "playing" || e.repeat) return;
     if (["1", "2", "3"].includes(e.key)) {
+      const idx = Number(e.key) - 1;
       keysDown.add(e.key);
+      beginCrank(idx);
     }
   });
 
   window.addEventListener("keyup", (e) => {
-    if (state !== "playing") return;
     if (["1", "2", "3"].includes(e.key)) {
       const idx = Number(e.key) - 1;
       keysDown.delete(e.key);
-      if (sculptures[idx]) {
-        attemptCapture(sculptures[idx]);
-      }
+      endCrank(idx);
     }
   });
 
@@ -201,25 +222,33 @@
     };
   }
 
-  canvas.addEventListener("mousedown", (e) => {
+  canvas.addEventListener("pointerdown", (e) => {
     if (state !== "playing") return;
     const pos = getCanvasPos(e);
     for (let i = 0; i < sculptures.length; i++) {
       const s = sculptures[i];
-      const dx = pos.x - s.x;
-      const dy = pos.y - s.leverY;
-      if (Math.hypot(dx, dy) <= 44) {
+      const dx = pos.x - s.position.x;
+      const dy = pos.y - s.position.y;
+      if (Math.hypot(dx, dy) <= s.shape.radius + 18) {
         pointerDownIndex = i;
+        beginCrank(i);
         break;
       }
     }
   });
 
-  window.addEventListener("mouseup", () => {
-    if (state === "playing" && pointerDownIndex !== -1) {
-      attemptCapture(sculptures[pointerDownIndex]);
+  window.addEventListener("pointerup", () => {
+    if (pointerDownIndex !== -1) {
+      const idx = pointerDownIndex;
       pointerDownIndex = -1;
+      endCrank(idx);
     }
+  });
+
+  window.addEventListener("pointercancel", clearAllInputs);
+  window.addEventListener("blur", clearAllInputs);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearAllInputs();
   });
 
   // Update simulation
@@ -270,10 +299,8 @@
       // Spin wind turbine
       s.turbineAngle += dt * (1.2 + windSpeed * 6.5);
 
-      // Check if player is cranking this lever
-      const keyCrank = keysDown.has(String(i + 1));
-      const mouseCrank = pointerDownIndex === i;
-      s.cranking = (keyCrank || mouseCrank) && !s.submerged;
+      // Check if player is cranking this lever (unified keyboard/pointer state)
+      s.cranking = activeCranks.has(i) && !s.submerged;
 
       // Update interactive part state
       if (s.submerged) {
@@ -436,7 +463,7 @@
     ctx.lineWidth = isSharp ? 3 : 1.5;
     ctx.stroke();
 
-    // Light meter bar under aperture
+    // Light meter bar & edge clarity readout under aperture
     const barW = 96;
     const barH = 7;
     const barX = s.x - barW / 2;
@@ -445,6 +472,12 @@
     ctx.fillRect(barX, barY, barW, barH);
     ctx.fillStyle = s.light > 0.35 ? "#f0c975" : "#f87171";
     ctx.fillRect(barX, barY, barW * Math.max(0, s.light), barH);
+
+    const clarity = Math.max(0, Math.round((1 - Math.abs(s.irisRadius - s.targetRadius) / 50) * 100));
+    ctx.fillStyle = isSharp ? "#34d399" : "#9cb0c2";
+    ctx.font = "11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`Clarity ${clarity}%  |  [${s.index + 1}] / Click`, s.x, barY + 18);
 
     // Control lever (distinct idle, selected, completed, stalled, submerged states)
     ctx.save();
