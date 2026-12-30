@@ -43,25 +43,60 @@
   const sculptures = [];
 
   function createSculpture(index, x, leverY, apertureY) {
+    const resetValue = {
+      irisRadius: 52,
+      targetRadius: 24 + index * 8,
+      irisDir: -1,
+      momentum: 0.5,
+      light: 1.0,
+      lightDrainRate: 0.085,
+      silhouetteType: index % 3,
+      state: "idle",
+    };
+
     return {
       index,
       x,
       leverY,
       apertureY,
-      irisRadius: 48, // current shutter opening (12..62)
-      targetRadius: 28,
-      irisDir: -1, // -1 closing, +1 opening
-      momentum: 0.5, // 0..1
-      stallTimer: 0, // >0 if stalled by cranking in a gust lull
-      light: 1.0, // 0..1 fades over time
-      lightDrainRate: 0.085,
+      position: { x, y: leverY },
+      shape: { type: "circle", radius: 26 },
+      state: resetValue.state, // "idle" | "selected" | "completed" | "stalled" | "submerged"
+      resetValue,
+      irisRadius: resetValue.irisRadius,
+      targetRadius: resetValue.targetRadius,
+      irisDir: resetValue.irisDir,
+      momentum: resetValue.momentum,
+      stallTimer: 0,
+      light: resetValue.light,
+      lightDrainRate: resetValue.lightDrainRate,
       turbineAngle: 0,
       cranking: false,
       submerged: false,
+      completedTimer: 0,
       flashTimer: 0,
       flashColor: "#f0c975",
-      silhouetteType: index % 3, // 0: heron, 1: spire, 2: vessel
+      silhouetteType: resetValue.silhouetteType,
     };
+  }
+
+  function resetSculpture(s) {
+    const rv = s.resetValue;
+    s.state = rv.state;
+    s.irisRadius = rv.irisRadius;
+    s.targetRadius = rv.targetRadius;
+    s.irisDir = rv.irisDir;
+    s.momentum = rv.momentum;
+    s.light = rv.light;
+    s.lightDrainRate = rv.lightDrainRate;
+    s.silhouetteType = rv.silhouetteType;
+    s.stallTimer = 0;
+    s.turbineAngle = 0;
+    s.cranking = false;
+    s.submerged = false;
+    s.completedTimer = 0;
+    s.flashTimer = 0;
+    s.flashColor = "#f0c975";
   }
 
   function resetGame() {
@@ -78,13 +113,14 @@
     pointerDownIndex = -1;
     keysDown.clear();
 
-    sculptures.length = 0;
-    // Lower, mid, and upper lever positions so rising water submerges them progressively
-    sculptures.push(createSculpture(0, 200, H - 75, 175));
-    sculptures.push(createSculpture(1, 480, H - 135, 160));
-    sculptures.push(createSculpture(2, 760, H - 205, 175));
-
-    sculptures.forEach((s) => spawnNewSilhouette(s));
+    if (sculptures.length === 0) {
+      // Lower, mid, and upper lever positions so rising water submerges them progressively
+      sculptures.push(createSculpture(0, 200, H - 75, 175));
+      sculptures.push(createSculpture(1, 480, H - 135, 160));
+      sculptures.push(createSculpture(2, 760, H - 205, 175));
+    } else {
+      sculptures.forEach(resetSculpture);
+    }
   }
 
   function spawnNewSilhouette(s) {
@@ -103,6 +139,8 @@
       const bonus = Math.round(50 + s.light * 100);
       score += bonus;
       captures += 1;
+      s.completedTimer = 0.55;
+      s.state = "completed";
       s.flashTimer = 0.35;
       s.flashColor = "#6ee7b7";
       if (phase === "tutorial" && captures >= 2) {
@@ -222,6 +260,9 @@
       if (s.flashTimer > 0) {
         s.flashTimer = Math.max(0, s.flashTimer - dt);
       }
+      if (s.completedTimer > 0) {
+        s.completedTimer = Math.max(0, s.completedTimer - dt);
+      }
       if (s.stallTimer > 0) {
         s.stallTimer = Math.max(0, s.stallTimer - dt);
       }
@@ -233,6 +274,19 @@
       const keyCrank = keysDown.has(String(i + 1));
       const mouseCrank = pointerDownIndex === i;
       s.cranking = (keyCrank || mouseCrank) && !s.submerged;
+
+      // Update interactive part state
+      if (s.submerged) {
+        s.state = "submerged";
+      } else if (s.stallTimer > 0) {
+        s.state = "stalled";
+      } else if (s.completedTimer > 0) {
+        s.state = "completed";
+      } else if (s.cranking) {
+        s.state = "selected";
+      } else {
+        s.state = "idle";
+      }
 
       if (s.cranking) {
         if (isLull && s.stallTimer <= 0) {
@@ -392,18 +446,36 @@
     ctx.fillStyle = s.light > 0.35 ? "#f0c975" : "#f87171";
     ctx.fillRect(barX, barY, barW * Math.max(0, s.light), barH);
 
-    // Control lever
+    // Control lever (distinct idle, selected, completed, stalled, submerged states)
     ctx.save();
-    ctx.translate(s.x, s.leverY);
+    ctx.translate(s.position.x, s.position.y);
+
+    if (s.state === "selected") {
+      ctx.beginPath();
+      ctx.arc(0, 0, s.shape.radius + 7, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(240, 201, 117, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else if (s.state === "completed") {
+      ctx.beginPath();
+      ctx.arc(0, 0, s.shape.radius + 7, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.65)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
     ctx.beginPath();
-    ctx.arc(0, 0, 26, 0, Math.PI * 2);
-    if (s.submerged) {
+    ctx.arc(0, 0, s.shape.radius, 0, Math.PI * 2);
+    if (s.state === "submerged") {
       ctx.fillStyle = "#1e3a4c";
       ctx.strokeStyle = "#38bdf8";
-    } else if (s.stallTimer > 0) {
+    } else if (s.state === "stalled") {
       ctx.fillStyle = "#451a1a";
       ctx.strokeStyle = "#f87171";
-    } else if (s.cranking) {
+    } else if (s.state === "completed") {
+      ctx.fillStyle = "#163b2d";
+      ctx.strokeStyle = "#34d399";
+    } else if (s.state === "selected") {
       ctx.fillStyle = "#3b2f16";
       ctx.strokeStyle = "#f0c975";
     } else {
@@ -418,11 +490,14 @@
     ctx.font = "bold 13px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const label = s.submerged
-      ? "FLOODED"
-      : s.stallTimer > 0
-      ? "STALLED"
-      : `[${s.index + 1}]`;
+    const label =
+      s.state === "submerged"
+        ? "FLOODED"
+        : s.state === "stalled"
+        ? "STALLED"
+        : s.state === "completed"
+        ? "CAPTURED"
+        : `[${s.index + 1}]`;
     ctx.fillText(label, 0, 0);
     ctx.restore();
   }
