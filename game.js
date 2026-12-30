@@ -8,6 +8,7 @@
   const overlayInstructions = document.getElementById("overlay-instructions");
   const finalStats = document.getElementById("final-stats");
   const startBtn = document.getElementById("startBtn");
+  const retryBtn = document.getElementById("retryBtn");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -28,9 +29,9 @@
   // Water level state: rises every 10 seconds
   const TIDE_INTERVAL = 10;
   let tideTimer = TIDE_INTERVAL;
-  let waterLevel = 42; // pixels from bottom
-  const WATER_STEP = 58;
-  const MAX_WATER = H - 140;
+  let waterLevel = 36; // pixels from bottom
+  const WATER_STEP = 52;
+  const MAX_WATER = H - 120;
 
   // Input state
   const keysDown = new Set();
@@ -75,9 +76,9 @@
 
     sculptures.length = 0;
     // Lower, mid, and upper lever positions so rising water submerges them progressively
-    sculptures.push(createSculpture(0, 200, H - 85, 195));
-    sculptures.push(createSculpture(1, 480, H - 150, 175));
-    sculptures.push(createSculpture(2, 760, H - 225, 195));
+    sculptures.push(createSculpture(0, 200, H - 75, 175));
+    sculptures.push(createSculpture(1, 480, H - 135, 160));
+    sculptures.push(createSculpture(2, 760, H - 205, 175));
 
     sculptures.forEach((s) => spawnNewSilhouette(s));
   }
@@ -126,6 +127,7 @@
 
   // Input listeners
   startBtn.addEventListener("click", startGame);
+  retryBtn.addEventListener("click", startGame);
 
   window.addEventListener("keydown", (e) => {
     if (state !== "playing") return;

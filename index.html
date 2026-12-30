@@ -7,24 +7,36 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="game-container">
-    <canvas id="gameCanvas" width="960" height="600"></canvas>
-
-    <div id="overlay" class="overlay">
-      <div class="panel">
-        <h1 id="overlay-title">TIDAL IRIS</h1>
-        <p id="overlay-subtitle" class="subtitle">
-          Wind-Powered Kinetic Sculpture Strategy
-        </p>
-        <div id="overlay-instructions" class="instructions">
-          <p><strong>Goal:</strong> Iris-focus shutter blades to match each silhouette ring before light fades.</p>
-          <p><strong>Controls:</strong> Click &amp; hold a <strong>Lever</strong> (or press <code>1</code>, <code>2</code>, <code>3</code>) to crank its iris. Release when sharp to snap!</p>
-          <p><strong>Hazards:</strong> Water rises every <strong>10s</strong>, submerging lower levers. Avoid cranking during <strong>Gust Lulls</strong> or the mechanism stalls.</p>
-        </div>
-        <div id="final-stats" class="final-stats hidden"></div>
-        <button id="startBtn" type="button">Start</button>
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="brand">TIDAL IRIS</div>
+      <div class="brief">
+        Hold <strong>Lever</strong> (or <code>1</code>/<code>2</code>/<code>3</code>) to iris-focus shutter blades; release when sharp. Water rises every <strong>10s</strong>. Avoid cranking in <strong>Gust Lulls</strong>.
       </div>
-    </div>
+      <button id="retryBtn" type="button" class="secondary-btn">Retry</button>
+    </header>
+
+    <main id="stage-wrap">
+      <div id="game-container">
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <div id="overlay" class="overlay">
+          <div class="panel">
+            <h1 id="overlay-title">TIDAL IRIS</h1>
+            <p id="overlay-subtitle" class="subtitle">
+              Wind-Powered Kinetic Sculpture Strategy
+            </p>
+            <div id="overlay-instructions" class="instructions">
+              <p><strong>Goal:</strong> Iris-focus shutter blades to match each silhouette ring before light fades.</p>
+              <p><strong>Controls:</strong> Click &amp; hold a <strong>Lever</strong> (or press <code>1</code>, <code>2</code>, <code>3</code>) to crank its iris. Release when sharp to snap!</p>
+              <p><strong>Hazards:</strong> Water rises every <strong>10s</strong>, submerging lower levers. Avoid cranking during <strong>Gust Lulls</strong> or the mechanism stalls.</p>
+            </div>
+            <div id="final-stats" class="final-stats hidden"></div>
+            <button id="startBtn" type="button">Start</button>
+          </div>
+        </div>
+      </div>
+    </main>
   </div>
   <script src="game.js"></script>
 </body>
