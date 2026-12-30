@@ -15,6 +15,8 @@
 
   // Game state
   let state = "menu"; // "menu" | "playing" | "gameover"
+  let phase = "tutorial"; // "tutorial" | "active"
+  let phaseBannerTimer = 0;
   let lastTime = 0;
   let score = 0;
   let captures = 0;
@@ -63,6 +65,8 @@
   }
 
   function resetGame() {
+    phase = "tutorial";
+    phaseBannerTimer = 0;
     score = 0;
     captures = 0;
     missed = 0;
@@ -101,6 +105,10 @@
       captures += 1;
       s.flashTimer = 0.35;
       s.flashColor = "#6ee7b7";
+      if (phase === "tutorial" && captures >= 2) {
+        phase = "active";
+        phaseBannerTimer = 2.8;
+      }
       spawnNewSilhouette(s);
     }
   }
@@ -180,17 +188,27 @@
   function update(dt) {
     if (state !== "playing") return;
 
-    // Wind oscillation with periodic gust lulls
-    windPhase += dt * 0.85;
-    windSpeed = 0.52 + 0.42 * Math.sin(windPhase) + 0.12 * Math.cos(windPhase * 2.3);
-    windSpeed = Math.max(0.05, Math.min(1.0, windSpeed));
-    isLull = windSpeed < 0.28;
+    if (phaseBannerTimer > 0) {
+      phaseBannerTimer = Math.max(0, phaseBannerTimer - dt);
+    }
 
-    // Water level rises every 10 seconds
-    tideTimer -= dt;
-    if (tideTimer <= 0) {
-      tideTimer += TIDE_INTERVAL;
-      waterLevel = Math.min(MAX_WATER, waterLevel + WATER_STEP);
+    if (phase === "tutorial") {
+      // Keep later hazards inactive during tutorial room
+      windSpeed = 0.75;
+      isLull = false;
+    } else {
+      // Wind oscillation with periodic gust lulls
+      windPhase += dt * 0.85;
+      windSpeed = 0.52 + 0.42 * Math.sin(windPhase) + 0.12 * Math.cos(windPhase * 2.3);
+      windSpeed = Math.max(0.05, Math.min(1.0, windSpeed));
+      isLull = windSpeed < 0.28;
+
+      // Water level rises every 10 seconds
+      tideTimer -= dt;
+      if (tideTimer <= 0) {
+        tideTimer += TIDE_INTERVAL;
+        waterLevel = Math.min(MAX_WATER, waterLevel + WATER_STEP);
+      }
     }
 
     const waterSurfaceY = H - waterLevel;
@@ -453,20 +471,106 @@
 
     // Tide countdown
     ctx.textAlign = "right";
-    ctx.fillStyle = tideTimer <= 3 ? "#38bdf8" : "#9cb0c2";
-    ctx.fillText(`TIDE RISES IN: ${tideTimer.toFixed(1)}s`, W - 20, 23);
+    if (phase === "tutorial") {
+      ctx.fillStyle = "#9cb0c2";
+      ctx.fillText(`TUTORIAL (${captures}/2)`, W - 20, 23);
+    } else {
+      ctx.fillStyle = tideTimer <= 3 ? "#38bdf8" : "#9cb0c2";
+      ctx.fillText(`TIDE RISES IN: ${tideTimer.toFixed(1)}s`, W - 20, 23);
+    }
   }
 
-  function render() {
-    // Sky background
+  function drawBackground() {
+    // Low-contrast slate observatory backdrop so bright brass/amber objects stand out
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#101822");
-    sky.addColorStop(1, "#1c2a38");
+    sky.addColorStop(0, "#0b1118");
+    sky.addColorStop(1, "#141e28");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
+    // Subtle distant skylight beams
+    ctx.fillStyle = "rgba(148, 175, 200, 0.035)";
+    for (const bx of [200, 480, 760]) {
+      ctx.beginPath();
+      ctx.moveTo(bx - 55, 0);
+      ctx.lineTo(bx + 55, 0);
+      ctx.lineTo(bx + 125, H);
+      ctx.lineTo(bx - 125, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Muted architectural arches & horizontal trusses
+    ctx.strokeStyle = "rgba(78, 97, 115, 0.22)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 95);
+    ctx.lineTo(W, 95);
+    ctx.moveTo(0, 285);
+    ctx.lineTo(W, 285);
+    ctx.stroke();
+
+    for (const ax of [340, 620]) {
+      ctx.beginPath();
+      ctx.arc(ax, 285, 110, Math.PI, 0);
+      ctx.stroke();
+    }
+  }
+
+  function drawFirstHint() {
+    if (state !== "playing" || captures > 0 || sculptures.length === 0) return;
+    const s = sculptures[0];
+    const boxW = 240;
+    const boxH = 38;
+    const bx = s.x - boxW / 2;
+    const by = s.leverY - 68;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(17, 25, 34, 0.94)";
+    ctx.strokeStyle = "#f0c975";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f0c975";
+    ctx.font = "bold 12px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("HOLD [1] OR CLICK LEVER", s.x, by + 13);
+    ctx.fillStyle = "#cbd6e0";
+    ctx.font = "11px Segoe UI, sans-serif";
+    ctx.fillText("Release when ring turns green", s.x, by + 27);
+    ctx.restore();
+  }
+
+  function drawPhaseBanner() {
+    if (phaseBannerTimer <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, phaseBannerTimer);
+    ctx.fillStyle = "rgba(15, 23, 32, 0.9)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 220, 64, 440, 36, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 14px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("TUTORIAL COMPLETE — TIDE & GUST LULLS ACTIVE", W / 2, 82);
+    ctx.restore();
+  }
+
+  function render() {
+    drawBackground();
     sculptures.forEach(drawSculpture);
     drawWater();
+    drawFirstHint();
+    drawPhaseBanner();
     drawHUD();
   }
 
