@@ -338,9 +338,10 @@
         s.momentum = Math.max(0.15, s.momentum - dt * 0.25);
       }
 
-      // Light fades on active sculptures
+      // Light fades on active sculptures (narrower iris trades exposure for edge clarity)
       if (!s.submerged) {
-        s.light -= s.lightDrainRate * dt;
+        const exposureFactor = 0.75 + 0.5 * ((62 - s.irisRadius) / 50);
+        s.light -= s.lightDrainRate * exposureFactor * dt;
         if (s.light <= 0) {
           missed += 1;
           s.flashTimer = 0.35;
